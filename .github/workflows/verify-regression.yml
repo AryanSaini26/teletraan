@@ -17,17 +17,20 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Resolve Maven dependencies through Central
+        run: |
+          echo '<settings><mirrors><mirror><id>maven-central</id><url>https://repo.maven.apache.org/maven2</url><mirrorOf>*</mirrorOf></mirror></mirrors></settings>' > /tmp/central.xml
       - name: Reproduce on upstream
         run: |
           git restore --source=bc38d7ca8aaa9b9e6cb0bfdab31649a7ed9ef99f -- deploy-service/common/src/main/java/com/pinterest/deployservice/handler/WebhookJob.java
-          if mvn -B -ntp -f deploy-service/pom.xml -pl common -am -Dtest=WebhookJobTest -Dsurefire.failIfNoSpecifiedTests=false test > /tmp/before.log 2>&1; then echo "Already passes on upstream"; exit 1; fi
+          if mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -pl common -am -Dtest=WebhookJobTest -Dsurefire.failIfNoSpecifiedTests=false test > /tmp/before.log 2>&1; then echo "Already passes on upstream"; exit 1; fi
           tail -55 /tmp/before.log
           grep -F -- 'WebhookJobTest.testWebhookOk' /tmp/before.log
           git restore --source=HEAD -- deploy-service/common/src/main/java/com/pinterest/deployservice/handler/WebhookJob.java
       - name: Test the change
         run: |
-          mvn -B -ntp -f deploy-service/pom.xml -pl common -am -Dtest=WebhookJobTest -Dsurefire.failIfNoSpecifiedTests=false test
+          mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -pl common -am -Dtest=WebhookJobTest -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Verify project
         run: |
           git diff --check bc38d7ca8aaa9b9e6cb0bfdab31649a7ed9ef99f HEAD -- deploy-service/common/src/main/java/com/pinterest/deployservice/handler/WebhookJob.java deploy-service/common/src/test/java/com/pinterest/deployservice/handler/WebhookJobTest.java
-          mvn -B -ntp -f deploy-service/pom.xml -pl common -am test
+          mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -pl common -am test

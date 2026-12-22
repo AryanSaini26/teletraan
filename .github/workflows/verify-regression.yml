@@ -23,14 +23,14 @@ jobs:
       - name: Reproduce on upstream
         run: |
           git restore --source=bc38d7ca8aaa9b9e6cb0bfdab31649a7ed9ef99f -- deploy-service/common/src/main/java/com/pinterest/deployservice/handler/WebhookJob.java
-          if mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -pl common -am -Dtest=WebhookJobTest -Dsurefire.failIfNoSpecifiedTests=false test > /tmp/before.log 2>&1; then echo "Already passes on upstream"; exit 1; fi
+          if mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -P-pinterest-dependencies,exclude-pinterest-only-classes -pl common -am -Dtest=WebhookJobTest -Dsurefire.failIfNoSpecifiedTests=false test > /tmp/before.log 2>&1; then echo "Already passes on upstream"; exit 1; fi
           tail -55 /tmp/before.log
           grep -F -- 'WebhookJobTest.testWebhookOk' /tmp/before.log
           git restore --source=HEAD -- deploy-service/common/src/main/java/com/pinterest/deployservice/handler/WebhookJob.java
       - name: Test the change
         run: |
-          mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -pl common -am -Dtest=WebhookJobTest -Dsurefire.failIfNoSpecifiedTests=false test
+          mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -P-pinterest-dependencies,exclude-pinterest-only-classes -pl common -am -Dtest=WebhookJobTest -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Verify project
         run: |
           git diff --check bc38d7ca8aaa9b9e6cb0bfdab31649a7ed9ef99f HEAD -- deploy-service/common/src/main/java/com/pinterest/deployservice/handler/WebhookJob.java deploy-service/common/src/test/java/com/pinterest/deployservice/handler/WebhookJobTest.java
-          mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -pl common -am test
+          mvn -s /tmp/central.xml -B -ntp -f deploy-service/pom.xml -P-pinterest-dependencies,exclude-pinterest-only-classes -pl common -am test
